@@ -19,8 +19,9 @@ exports.fetchAllBuilders = async (req, res) => {
     const limit = parseInt(req.query.limit) || 10;
     const search = req.query.search || "";
     const edpSearch = req.query.edpSearch || "";
+    const isBoardMember = req.query.isBoardMember;
     // Hardcode filter for ONLY 'user' role
-    const { totalUser, usersData } = await fetchAllUsersService({ page, limit, search, edpSearch, roleFilter: "user" });
+    const { totalUser, usersData } = await fetchAllUsersService({ page, limit, search, edpSearch, roleFilter: "user", isBoardMember });
     
     return res.status(200).json({
       status: "Success",

@@ -8,6 +8,7 @@ exports.createUserService = async (body) => {
   const { 
     name, location, homeAddress, timing, website, refer, profileImage, 
     secondaryNumber, whatsappNumber, facebookLink, instagramLink, youtubeLink, linkedinLink, twitterLink, messageNumber, logo, companyName, adImage, designation, bloodGroup, aadharNumber, edpNumber,
+    isBoardMember, dob,
     ...userAuthData 
   } = body;
   const { number } = userAuthData;
@@ -21,6 +22,8 @@ exports.createUserService = async (body) => {
   // Auto-increment serialNumber
   const lastBuilder = await BUILDER.findOne({}, { serialNumber: 1 }).sort({ serialNumber: -1 });
   const nextSerial = (lastBuilder?.serialNumber || 0) + 1;
+
+  const isBoardMemberBool = isBoardMember === 'true' || isBoardMember === true;
 
   await BUILDER.create({
     userId: user._id,
@@ -47,12 +50,15 @@ exports.createUserService = async (body) => {
     designation,
     bloodGroup,
     aadharNumber,
-    edpNumber
+    edpNumber,
+    isBoardMember: isBoardMemberBool,
+    dob
   });
 
   return { 
     ...user._doc, name, number, location, homeAddress, timing, website, refer, profileImage,
-    secondaryNumber, whatsappNumber, facebookLink, instagramLink, messageNumber, logo, companyName, designation, bloodGroup, aadharNumber
+    secondaryNumber, whatsappNumber, facebookLink, instagramLink, messageNumber, logo, companyName, designation, bloodGroup, aadharNumber,
+    isBoardMember: isBoardMemberBool, dob
   };
 };
 
@@ -74,7 +80,7 @@ exports.loginUserService = async ({ identifier, password }) => {
   return { user: { ...userVerify._doc, ...details?._doc, _id: userVerify._id }, token };
 };
 
-exports.fetchAllUsersService = async ({ page, limit, search, roleFilter, edpSearch }) => {
+exports.fetchAllUsersService = async ({ page, limit, search, roleFilter, edpSearch, isBoardMember }) => {
   const skip = (page - 1) * limit;
 
   const matchQuery = { isDeleted: false };
@@ -111,6 +117,15 @@ exports.fetchAllUsersService = async ({ page, limit, search, roleFilter, edpSear
 
   if (edpSearch) {
     matchConditions["details.edpNumber"] = { $regex: edpSearch, $options: "i" };
+  }
+
+  if (isBoardMember !== undefined && isBoardMember !== '') {
+    const isBoard = isBoardMember === 'true' || isBoardMember === true;
+    if (isBoard) {
+      matchConditions["details.isBoardMember"] = true;
+    } else {
+      matchConditions["details.isBoardMember"] = { $ne: true };
+    }
   }
 
   if (searchOr.length > 0) {
@@ -191,6 +206,7 @@ exports.userUpdateService = async (userId, body) => {
   const { 
     name, location, homeAddress, timing, website, refer, profileImage,
     secondaryNumber, whatsappNumber, facebookLink, instagramLink, youtubeLink, linkedinLink, twitterLink, messageNumber, logo, companyName, adImage, designation, bloodGroup, aadharNumber, edpNumber,
+    isBoardMember, dob,
     ...userAuthData 
   } = body;
   const { number } = userAuthData;
@@ -217,9 +233,15 @@ exports.userUpdateService = async (userId, body) => {
     deleteUploadedFile("builder", oldDetails.adImage);
   }
 
+  let isBoardMemberBool;
+  if (isBoardMember !== undefined) {
+    isBoardMemberBool = isBoardMember === 'true' || isBoardMember === true;
+  }
+
   const builderUpdate = { 
     name, number, location, homeAddress, timing, website, refer, profileImage,
-    secondaryNumber, whatsappNumber, facebookLink, instagramLink, youtubeLink, linkedinLink, twitterLink, messageNumber, logo, companyName, adImage, designation, bloodGroup, aadharNumber, edpNumber
+    secondaryNumber, whatsappNumber, facebookLink, instagramLink, youtubeLink, linkedinLink, twitterLink, messageNumber, logo, companyName, adImage, designation, bloodGroup, aadharNumber, edpNumber,
+    isBoardMember: isBoardMemberBool, dob
   };
   // Remove only undefined fields - allow empty strings to clear existing values
   Object.keys(builderUpdate).forEach(k => builderUpdate[k] === undefined && delete builderUpdate[k]);

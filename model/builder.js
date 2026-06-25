@@ -28,6 +28,8 @@ const BuilderSchema = new mongoose.Schema(
     edpNumber: { type: String },
     adImage: { type: String },
     viewCount: { type: Number, default: 0 },
+    isBoardMember: { type: Boolean, default: false },
+    dob: { type: String },
 
     uniqueIPs: { type: [String], select: false },
   },
